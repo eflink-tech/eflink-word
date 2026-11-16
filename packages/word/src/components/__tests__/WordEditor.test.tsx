@@ -63,6 +63,21 @@ describe('WordEditor', () => {
     await waitFor(() => expect(onDocError).toHaveBeenCalled());
   });
 
+  it('打开另一篇文档时先显示加载中，不渲染上一篇内容', async () => {
+    setDefaultStorage(memoryStorage());
+    const previous = createWordDocument({ title: '上一篇' });
+    const target = createWordDocument({ title: '目标文档' });
+    await getDefaultStorage().save(previous);
+    await getDefaultStorage().save(target);
+    // 模拟同一 SPA 会话里刚编辑过上一篇：内存 store 仍指向它
+    useDocumentStore.setState({ currentDocId: previous.id, currentDocument: previous });
+
+    const { container } = render(<WordEditor docId={target.id} />);
+    expect(container.textContent).toContain('正在加载…');
+    await waitFor(() => expect(useDocumentStore.getState().currentDocument?.id).toBe(target.id));
+    expect(container.textContent).not.toContain('正在加载…');
+  });
+
   it('新建文档后经 onDocIdChange 通知宿主（路由由宿主同步）', async () => {
     setDefaultStorage(memoryStorage());
     const doc = createWordDocument({ title: '第一篇' });

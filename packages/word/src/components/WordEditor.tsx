@@ -257,7 +257,9 @@ function WordEditorInner({
     ed?.command.executePageScaleMinus();
   });
 
-  if (!currentDocument) {
+  // docId 与内存中的当前文档不一致时仍处于加载中：同一 SPA 会话内从列表打开另一篇文档，
+  // 若直接渲染上一篇的 currentDocument，会先显示旧内容再被远端内容替换（闪旧稿）
+  if (!currentDocument || currentDocument.id !== docId) {
     return (
       <div className="h-full flex items-center justify-center bg-[#f5f6f7] text-sm text-[#8f959e]">
         {t('shell.loading')}
