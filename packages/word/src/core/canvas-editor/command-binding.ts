@@ -134,5 +134,17 @@ export function syncHeaderFooterPageNumber(
     });
   }
 
+  // executeForceUpdate 内部调用 range.clearRange() + render({ isSetCursor: false })：
+  // 光标处于折叠态（正常打字）时会清空选区并隐藏光标，后续输入不再进入画布，
+  // 表现为「输入一段文字后失焦，需重新点击才能继续」。
+  // 仅当焦点在编辑器输入代理（.ce-inputarea）上时保存选区，重绘后恢复选区与光标；
+  // 设置弹窗等外部控件聚焦时不恢复，避免抢走弹窗焦点。
+  const wasEditorFocused =
+    typeof document !== 'undefined' &&
+    document.activeElement?.classList.contains('ce-inputarea');
+  const prevRange = wasEditorFocused ? editor.command.getRange() : null;
   editor.command.executeForceUpdate();
+  if (prevRange && prevRange.startIndex >= 0 && prevRange.endIndex >= 0) {
+    editor.command.executeFocus({ range: { ...prevRange } });
+  }
 }

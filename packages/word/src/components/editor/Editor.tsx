@@ -222,7 +222,9 @@ export function Editor({ className = '', style }: EditorProps) {
     });
   }, [headerConfig, footerConfig, pageNumberConfig]);
 
-  // 监听页数变化，强制刷新页码显示（修复 canvas-editor 页码渲染延迟问题）
+  // 页数变化时延迟强制刷新页码显示（修复 canvas-editor 总页数更新延迟问题）。
+  // 只监听 pageSizeChange：普通输入不会改变页码，若同时监听 contentChange，
+  // 每次输入停顿 300ms 都会触发一次强制重绘，打断输入光标（见 command-binding.ts）。
   useEffect(() => {
     if (!editorRef.current) return;
     const editor = editorRef.current;
@@ -244,13 +246,10 @@ export function Editor({ className = '', style }: EditorProps) {
       }, 300);
     };
 
-    // 监听 pageSizeChange 和 contentChange 事件
     bus.on('pageSizeChange', refreshPageNumber);
-    bus.on('contentChange', refreshPageNumber);
 
     return () => {
       bus.off('pageSizeChange', refreshPageNumber);
-      bus.off('contentChange', refreshPageNumber);
       if (refreshTimer) clearTimeout(refreshTimer);
     };
   }, []);

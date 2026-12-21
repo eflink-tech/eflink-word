@@ -132,6 +132,8 @@ describe('syncHeaderFooterPageNumber', () => {
         executeForceUpdate: vi.fn(),
         getValue: vi.fn(() => ({ main: [] })),
         executeSetValue: vi.fn(),
+        getRange: vi.fn(() => ({ startIndex: -1, endIndex: -1 })),
+        executeFocus: vi.fn(),
       },
     };
 
@@ -145,5 +147,69 @@ describe('syncHeaderFooterPageNumber', () => {
       fromPageNo: 0,
     });
     expect(editor.command.executeForceUpdate).toHaveBeenCalled();
+    expect(editor.command.executeFocus).not.toHaveBeenCalled();
+  });
+
+  it('restores range and cursor when editor textarea is focused', () => {
+    const textarea = document.createElement('textarea');
+    textarea.classList.add('ce-inputarea');
+    document.body.appendChild(textarea);
+    textarea.focus();
+
+    const options = {
+      paperDirection: PaperDirection.VERTICAL,
+      header: { disabled: true },
+      footer: { disabled: true },
+      pageNumber: { disabled: false },
+    };
+    const range = { startIndex: 5, endIndex: 5, zone: 'main' };
+    const editor = {
+      command: {
+        getOptions: vi.fn(() => options),
+        executeForceUpdate: vi.fn(),
+        getValue: vi.fn(() => ({ main: [] })),
+        executeSetValue: vi.fn(),
+        getRange: vi.fn(() => range),
+        executeFocus: vi.fn(),
+      },
+    };
+
+    syncHeaderFooterPageNumber(editor as unknown as Editor, baseConfig);
+
+    expect(editor.command.getRange).toHaveBeenCalled();
+    expect(editor.command.executeFocus).toHaveBeenCalledWith({ range: { ...range } });
+    expect(editor.command.executeFocus.mock.invocationCallOrder[0]).toBeGreaterThan(
+      editor.command.executeForceUpdate.mock.invocationCallOrder[0],
+    );
+    textarea.remove();
+  });
+
+  it('does not steal focus from external inputs (e.g. settings modal)', () => {
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    input.focus();
+
+    const options = {
+      paperDirection: PaperDirection.VERTICAL,
+      header: { disabled: true },
+      footer: { disabled: true },
+      pageNumber: { disabled: false },
+    };
+    const editor = {
+      command: {
+        getOptions: vi.fn(() => options),
+        executeForceUpdate: vi.fn(),
+        getValue: vi.fn(() => ({ main: [] })),
+        executeSetValue: vi.fn(),
+        getRange: vi.fn(() => ({ startIndex: 5, endIndex: 5 })),
+        executeFocus: vi.fn(),
+      },
+    };
+
+    syncHeaderFooterPageNumber(editor as unknown as Editor, baseConfig);
+
+    expect(editor.command.getRange).not.toHaveBeenCalled();
+    expect(editor.command.executeFocus).not.toHaveBeenCalled();
+    input.remove();
   });
 });
